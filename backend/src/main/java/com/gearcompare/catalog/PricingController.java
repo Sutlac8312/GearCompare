@@ -7,6 +7,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.BadSqlGrammarException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,6 +49,15 @@ public class PricingController {
         return queries.findHistoryBetween(offerId, from, to);
     }
 
+    @GetMapping("/{offerId}/history/records")
+    public PricingQueries.HistoryPage historyRecords(
+            @PathVariable long offerId,
+            @RequestParam Instant through,
+            @RequestParam(defaultValue = "1") int page) {
+        if (page < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return queries.findHistoryPage(offerId, through, page);
+    }
+
     @GetMapping("/product/{productId}")
     public List<PricingQueries.ProductOffer> productOffers(@PathVariable long productId) {
         return queries.findOffersByProduct(productId);
@@ -71,7 +81,7 @@ public class PricingController {
         return queries.findPriceSummaries(from, to);
     }
 
-    @ExceptionHandler(DataAccessException.class)
+    @ExceptionHandler({DataAccessException.class, CannotCreateTransactionException.class})
     public ResponseEntity<Void> pricingUnavailable() {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }

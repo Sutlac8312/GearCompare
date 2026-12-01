@@ -6,6 +6,7 @@ import {
   loadDatabaseUser, signInDatabase, signOutDatabase,
   requestApi, setFavorite, saveDatabaseAlert, removeDatabaseAlert, loadDatabaseReports, loadDatabaseAccountData,
   databasePricingAvailable,
+  loadPriceHistoryPage,
 } from './store.js';
 import { empty, money, productLink } from './ui.js';
 import {
@@ -88,8 +89,25 @@ async function refreshPriceHistory(offerId) {
   } catch {
     request.state = 'error';
   }
-  if (historyRequest === request) {
-    render(document.activeElement?.id === 'history-offer' ? '#history-offer' : '');
+  if (historyRequest !== request) return;
+  if (request.points?.length) refreshHistoryPage(request, 1);
+  render(document.activeElement?.id === 'history-offer' ? '#history-offer' : '');
+}
+
+async function refreshHistoryPage(request, page) {
+  const records = { page, state: 'loading' };
+  request.records = records;
+  try {
+    records.data = await loadPriceHistoryPage(request.offerId, request.points.at(-1).date, page);
+    records.state = 'ready';
+  } catch {
+    records.state = 'error';
+  }
+  if (historyRequest === request && request.records === records) {
+    const active = document.activeElement;
+    const focus = active?.id === 'history-offer' ? '#history-offer'
+      : active?.closest('[data-history-records]') ? '#history-records-status' : '';
+    render(focus);
   }
 }
 
@@ -255,6 +273,9 @@ document.addEventListener('click', async (event) => {
     } else if ('retryHistory' in data) {
       historyRequest = undefined;
       render('#history-offer');
+    } else if (data.historyPage && historyRequest?.points?.length) {
+      refreshHistoryPage(historyRequest, Number(data.historyPage));
+      render('#history-records-status');
     } else if (data.addSpecRow) {
       const list = button.closest('fieldset').querySelector('[data-spec-rows]');
       list.insertAdjacentHTML('beforeend', adminSpecRow(data.addSpecRow));

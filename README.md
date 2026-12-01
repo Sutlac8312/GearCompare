@@ -56,6 +56,10 @@ Mağaza fiyatları ve grafik, aynı MySQL veritabanındaki şu tablo ve sütunla
 
 Güncel mağaza fiyatları `GET /api/offers`, fiyat geçmişi `GET /api/offers/{offerId}/history` üzerinden gelir. Yalnızca katalog tabloları kuruluysa ürünler ve teknik karşılaştırma çalışır. Fiyatların görünmesi için teklif kayıtları, grafiğin görünmesi için de seçilen teklifin geçmiş kayıtları gerekir.
 
+Ürün detayındaki **Fiyat kayıtları** tablosu, seçili mağazanın toplam kayıt sayısını ve en yeniden en eskiye 25’er kaydı gösterir. Önceki ve Sonraki sayfa düğmeleriyle tablonun tamamını gezebilirsin. Tablo `GET /api/offers/{offerId}/history/records` üzerinden yüklenir.
+
 ### 250 bin örnek fiyat kaydı
 
 Katalog şeması ve migration uygulandıktan sonra DBeaver’da [sentetik fiyat seed’ini](output/sql/gearcompare_price_history_seed_mysql.sql) SQL script olarak çalıştır. Sonuç satırında sırasıyla 100 ürün, 5 mağaza, 500 teklif ve 250.000 fiyat kaydı görünür. Mevcut kayıtlar korunur. Seed tekrar çalıştırıldığında aynı test kayıtlarını çoğaltmaz.
+
+Seed, üretici kaynaklarıyla doğrulanmış Fender, Yamaha ve BOSS modellerini kullanır. Mağazalar ve fiyat geçmişi sentetiktir. Eski seed’in yer tutucu ürünleri üzerine çalıştırıldığında ürün kimlikleri, sayfa bağlantıları, teklifler ve mevcut fiyat kayıtları korunur.

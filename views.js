@@ -181,6 +181,30 @@ function technicalPanel(product, type) {
   </section>`;
 }
 
+function priceHistoryTable(points) {
+  return table(['Tarih', 'Fiyat'], points.map(({ date, price }) => [dateLabel(date), priceCell(price)]), 'Fiyat geçmişi kayıtları');
+}
+
+function priceHistoryRecords(request) {
+  let content = '<p id="history-records-status" tabindex="-1" role="status">Fiyat kayıtları yükleniyor…</p>';
+  if (request?.state === 'error') {
+    content = `<p id="history-records-status" tabindex="-1" role="status">Fiyat kayıtları yüklenemedi.</p>
+      <button type="button" class="button button-outline" data-history-page="${request.page}">Tekrar dene</button>`;
+  } else if (request?.data) {
+    const { records, total, page, pageSize } = request.data;
+    const first = (page - 1) * pageSize + 1;
+    const format = (number) => number.toLocaleString('tr-TR');
+    content = `<div class="section-heading">
+      <p id="history-records-status" tabindex="-1" role="status">${records.length ? `${format(first)}–${format(first + records.length - 1)} / ${format(total)} kayıt` : 'Bu sayfada fiyat kaydı yok.'}</p>
+      <div class="inline-actions" role="group" aria-label="Fiyat tablosu sayfaları">
+        <button type="button" class="button button-outline" data-history-page="${page - 1}"${page === 1 ? ' disabled' : ''}>Önceki sayfa</button>
+        <button type="button" class="button button-outline" data-history-page="${page + 1}"${page * pageSize >= total ? ' disabled' : ''}>Sonraki sayfa</button>
+      </div>
+    </div>${priceHistoryTable(records)}`;
+  }
+  return `<div class="history-records" data-history-records><h3>Fiyat kayıtları</h3>${content}</div>`;
+}
+
 function priceHistory(offer, offers, request) {
   if (!offer && !usesDatabaseCatalog) return '';
   const points = usesDatabaseCatalog ? request?.points : offer.history;
@@ -193,10 +217,9 @@ function priceHistory(offer, offers, request) {
     content = '<p>Bu ürün için henüz fiyat geçmişi yok.</p>';
   } else {
     content = `<div class="chart-wrap">${priceChart(points)}</div>
-      ${usesDatabaseCatalog && points.length === 90 ? '<p class="note">En güncel 90 fiyat kaydı gösteriliyor.</p>' : ''}
-      <details><summary>Fiyat kayıtlarını göster</summary>
-        ${table(['Tarih', 'Fiyat'], points.slice().reverse().map(({ date, price }) => [dateLabel(date), priceCell(price)]), 'Fiyat geçmişi kayıtları')}
-      </details>`;
+      ${usesDatabaseCatalog
+        ? `${points.length === 90 ? '<p class="note">Grafik son 90 fiyat kaydını gösterir.</p>' : ''}${priceHistoryRecords(request.records)}`
+        : `<details><summary>Fiyat kayıtlarını göster</summary>${priceHistoryTable(points.slice().reverse())}</details>`}`;
   }
   return `<section class="panel history">
     <div class="section-heading"><h2>Fiyat geçmişi</h2>

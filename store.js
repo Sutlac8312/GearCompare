@@ -111,6 +111,11 @@ export async function loadDatabaseReports(days) {
 
 export const loadPriceHistory = (offerId) => requestApi(`api/offers/${encodeURIComponent(offerId)}/history`);
 
+export function loadPriceHistoryPage(offerId, through, page) {
+  const params = new URLSearchParams({ through, page });
+  return requestApi(`api/offers/${encodeURIComponent(offerId)}/history/records?${params}`);
+}
+
 export function commit(change) {
   const saved = expandSeedSpecifications(read(localStorage, catalogKey, initialCatalog));
   const latest = serverProducts ? { ...saved, products: serverProducts } : saved;

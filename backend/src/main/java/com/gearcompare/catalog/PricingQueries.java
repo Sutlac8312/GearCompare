@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class PricingQueries {
@@ -117,6 +118,23 @@ public class PricingQueries {
                 offerId, from, to);
     }
 
+    @Transactional(readOnly = true)
+    public HistoryPage findHistoryPage(long offerId, Instant through, int page) {
+        int pageSize = 25;
+        long total = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM price_history WHERE offer_id = ? AND recorded_at <= ?
+                """, Long.class, offerId, through);
+        var records = jdbc.query("""
+                SELECT recorded_at, price FROM price_history
+                WHERE offer_id = ? AND recorded_at <= ?
+                ORDER BY recorded_at DESC
+                LIMIT ? OFFSET ?
+                """, (row, index) -> new PricePoint(
+                row.getTimestamp("recorded_at").toInstant(), row.getBigDecimal("price")
+            ), offerId, through, pageSize, (page - 1L) * pageSize);
+        return new HistoryPage(records, total, page, pageSize);
+    }
+
     public List<PriceSummary> findPriceSummaries(Instant from, Instant to) {
         return jdbc.query("""
                 SELECT o.offer_id,
@@ -148,6 +166,8 @@ public class PricingQueries {
     public record Store(String id, String name, String website) {}
 
     public record PricePoint(Instant date, BigDecimal price) {}
+
+    public record HistoryPage(List<PricePoint> records, long total, int page, int pageSize) {}
 
     public record ProductOffer(long offerId, String storeName, String website, BigDecimal currentPrice, Instant priceUpdatedAt) {}
 
